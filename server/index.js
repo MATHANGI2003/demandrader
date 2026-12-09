@@ -2,6 +2,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
 import mongoose from "mongoose";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import DemandRecord from "./models/DemandRecord.js";
 import InventoryItem from "./models/InventoryItem.js";
@@ -11,6 +12,7 @@ dotenv.config({ path: fileURLToPath(new URL("./.env", import.meta.url)) });
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
+let databaseConnection;
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5173" }));
 app.use(express.json({ limit: "20kb" }));
@@ -18,8 +20,31 @@ app.use(express.json({ limit: "20kb" }));
 const asyncRoute = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch(next);
 
+const connectToDatabase = async () => {
+  if (mongoose.connection.readyState === 1) return;
+  if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is required.");
+  if (!databaseConnection) {
+    databaseConnection = mongoose.connect(process.env.MONGODB_URI)
+      .then(() => console.log("Demandrader API running successfully"))
+      .catch((error) => {
+        databaseConnection = undefined;
+        throw error;
+      });
+  }
+  await databaseConnection;
+};
+
+app.use(asyncRoute(async (_req, _res, next) => {
+  await connectToDatabase();
+  next();
+}));
+
 const positiveNumber = (value) => Number.isFinite(Number(value)) && Number(value) > 0;
 const nonNegativeNumber = (value) => Number.isFinite(Number(value)) && Number(value) >= 0;
+
+app.get("/", (_req, res) => {
+  res.json({ status: "ok", message: "Demandrader API running successfully" });
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", database: mongoose.connection.readyState === 1 ? "connected" : "disconnected" });
@@ -182,14 +207,14 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ message: err.status ? err.message : "Something went wrong. Please try again." });
 });
 
-if (!process.env.MONGODB_URI) {
-  console.error("MONGODB_URI is required. Copy .env.example to .env and configure it.");
-  process.exit(1);
-}
+export default app;
 
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => app.listen(port, () => console.log(`Demandrader API listening on http://localhost:${port}`)))
-  .catch((error) => {
-    console.error("Could not connect to MongoDB:", error.message);
-    process.exit(1);
-  });
+const isDirectExecution = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectExecution && process.env.VERCEL !== "1") {
+  connectToDatabase()
+    .then(() => app.listen(port, () => console.log(`Listening on http://localhost:${port}`)))
+    .catch((error) => {
+      console.error("Could not start Demandrader API:", error.message);
+      process.exitCode = 1;
+    });
+}

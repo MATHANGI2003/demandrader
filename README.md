@@ -47,7 +47,7 @@ Demandrader helps restaurants, hotels, resorts, caterers, franchise teams, and N
    npm start
    ```
 
-   For development, run `npm run dev` instead.
+   The backend prints `Demandrader API running successfully` after connecting to MongoDB, followed by its local URL. For development, run `npm run dev` instead.
 
 5. To run only the frontend from `client/` (with the API already running), run:
 
@@ -65,7 +65,15 @@ Demandrader helps restaurants, hotels, resorts, caterers, franchise teams, and N
 
 Open [http://localhost:5173](http://localhost:5173). The frontend proxies `/api` requests to the Express API at [http://localhost:5000](http://localhost:5000).
 
-For production, build the frontend from the project root with `npm run build` (or from `client/` with `npm run build`), configure the API environment variables in `server/.env`, and deploy the generated `client/dist` directory with a static host. The API runs separately from the Vite development server.
+### Deploy the backend to Vercel
+
+1. Import the repository in Vercel and set the project **Root Directory** to `server`.
+2. Add `MONGODB_URI` in the Vercel project environment variables. Set `CLIENT_ORIGIN` to the deployed frontend's origin if it differs from the local default.
+3. Deploy. Visit the deployment URL for a JSON success message, or `/api/health` to verify the API and MongoDB connection.
+
+The backend's `server/vercel.json` routes requests to the Express API. MongoDB must be available to the deployment; waste logging also requires a MongoDB replica set such as Atlas.
+
+For production, build the frontend from the project root with `npm run build` (or from `client/` with `npm run build`), and deploy the generated `client/dist` directory with a static host. The API and frontend are deployed separately.
 
 ## API
 
