@@ -73,7 +73,13 @@ Open [http://localhost:5173](http://localhost:5173). The frontend proxies `/api`
 
 The backend's `server/vercel.json` routes requests to the Express API. MongoDB must be available to the deployment; waste logging also requires a MongoDB replica set such as Atlas.
 
-For production, build the frontend from the project root with `npm run build` (or from `client/` with `npm run build`), and deploy the generated `client/dist` directory with a static host. The API and frontend are deployed separately.
+### Deploy the frontend to Vercel
+
+1. Create a separate Vercel project for this repository and set its **Root Directory** to `client`.
+2. Deploy with the configured build command (`npm run build`) and output directory (`dist`).
+3. The client's `vercel.json` proxies `/api/*` requests to `https://demandrader.vercel.app`, so the frontend can use the deployed backend without changing its configuration.
+
+The frontend and backend are separate Vercel deployments and will have separate URLs unless you configure a custom domain. Locally, Vite continues to proxy API requests to `http://localhost:5000`.
 
 ## API
 
